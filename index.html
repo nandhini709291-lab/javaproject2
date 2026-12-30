@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Movie Search App</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #141414;
+            color: white;
+        }
+
+        header {
+            background: #202020;
+            padding: 25px;
+            text-align: center;
+        }
+
+        header h1 {
+            color: #ffcc00;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        input {
+            width: 300px;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 12px 25px;
+            background: #ffcc00;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: orange;
+        }
+
+        h2 {
+            text-align: center;
+            margin: 25px;
+            color: #ffcc00;
+        }
+
+        #message {
+            text-align: center;
+            margin: 20px;
+            color: white;
+        }
+
+        #movieContainer {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            padding: 25px;
+        }
+
+        .movie-card {
+            background: #252525;
+            border-radius: 10px;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .movie-card:hover {
+            transform: scale(1.04);
+        }
+
+        .movie-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+        }
+
+        .movie-info {
+            padding: 15px;
+        }
+
+        .movie-info h3 {
+            color: #ffcc00;
+            margin-bottom: 10px;
+        }
+
+        .movie-info p {
+            margin-bottom: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        @media(max-width: 600px) {
+            .search-box {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            input {
+                width: 100%;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <header>
+
+        <h1>🎬 Movie Search App</h1>
+
+        <div class="search-box">
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Enter movie name..."
+            >
+
+            <button onclick="searchMovies()">
+                Search
+            </button>
+
+        </div>
+
+    </header>
+
+    <h2 id="heading">Popular Movies</h2>
+
+    <div id="message"></div>
+
+    <div id="movieContainer"></div>
+
+
+    <script>
+
+        const ACCESS_TOKEN = "PASTE_YOUR_V4_READ_ACCESS_TOKEN_HERE";
+
+        const IMAGE_URL =
+        "https://image.tmdb.org/t/p/w500";
+
+        const movieContainer =
+        document.getElementById("movieContainer");
+
+        const message =
+        document.getElementById("message");
+
+
+        // Fetch movies from TMDB
+
+        async function fetchMovies(url) {
+
+            message.innerText = "Loading movies...";
+
+            movieContainer.innerHTML = "";
+
+            try {
+
+                const response = await fetch(url, {
+
+                    method: "GET",
+
+                    headers: {
+                        accept: "application/json",
+
+                        Authorization: `Bearer ${ACCESS_TOKEN}`
+
+                    }
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.status_message || "API Error"
+                    );
+
+                }
+
+                displayMovies(data.results);
+
+            }
+
+            catch (error) {
+
+                console.error(error);
+
+                message.innerText =
+                "Error: " + error.message;
+
+            }
+
+        }
+
+
+        // Search movie by name
+
+        function searchMovies() {
+
+            const movieName =
+            document.getElementById("searchInput")
+            .value.trim();
+
+            if (movieName === "") {
+
+                message.innerText =
+                "Please enter a movie name!";
+
+                return;
+
+            }
+
+            document.getElementById("heading")
+            .innerText = "Search Results";
+
+            const url =
+            `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(movieName)}&include_adult=false&language=en-US&page=1`;
+
+            fetchMovies(url);
+
+        }
+        function displayMovies(movies) {
+
+            movieContainer.innerHTML = "";
+
+            message.innerText = "";
+
+            if (!movies || movies.length === 0) {
+
+                message.innerText = "No Movies Found!";
+
+                return;
+
+            }
+
+            movies.forEach(movie => {
+
+                const card =
+                document.createElement("div");
+
+                card.className = "movie-card";
+
+                const poster = movie.poster_path
+                ? IMAGE_URL + movie.poster_path
+                : "https://placehold.co/500x750?text=No+Poster";
+
+                const title = escapeHTML(movie.title || "Untitled");
+
+                const date = escapeHTML(
+                    movie.release_date || "Not available"
+                );
+
+                const overview = escapeHTML(
+                    movie.overview || "No description available."
+                );
+
+                const rating = Number(movie.vote_average || 0).toFixed(1);
+
+                card.innerHTML = `
+
+                    <img
+                        src="${poster}"
+                        alt="${title}"
+                        onerror="this.src='https://placehold.co/500x750?text=No+Poster'"
+                    >
+
+                    <div class="movie-info">
+
+                        <h3>${title}</h3>
+
+                        <p>📅 Release Date: ${date}</p>
+
+                        <p>⭐ Rating: ${rating}/10</p>
+
+                        <p>${overview}</p>
+
+                    </div>
+
+                `;
+
+                movieContainer.appendChild(card);
+
+            });
+
+        }
+
+        function escapeHTML(value) {
+
+            return String(value).replace(/[&<>"']/g, function(char) {
+
+                return {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                }[char];
+
+            });
+
+        }
+        document.getElementById("searchInput")
+        .addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+
+                searchMovies();
+
+            }
+        });
+        function loadPopularMovies() {
+
+            document.getElementById("heading")
+            .innerText = "Popular Movies";
+
+            const url =
+            "https://api.themoviedb.org/3/movie/popular?language=en-US&page=1";
+
+            fetchMovies(url);
+
+        }
+
+        loadPopularMovies();
+    </script>
+</body>
+</html>
